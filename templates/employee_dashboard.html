@@ -1,0 +1,284 @@
+{% extends "base.html" %}{% block title %}Dashboard – SKAGEN{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a class="sidebar-link active" href="/dashboard"><i class="bi bi-grid-fill"></i>Dashboard</a>
+    <div class="sidebar-label mt-2">Tasks</div>
+    <a class="sidebar-link" href="#taskSection" onclick="document.getElementById('taskSection').scrollIntoView({behavior:'smooth'})"><i class="bi bi-list-task"></i>My Tasks</a>
+    <a class="sidebar-link" href="#assignedSection" onclick="document.getElementById('assignedSection').scrollIntoView({behavior:'smooth'})"><i class="bi bi-inbox"></i>Assigned <span class="badge bg-warning text-dark ms-1" style="font-size:.65rem">{{assigned|length}}</span></a>
+    <div class="sidebar-label mt-2">Analytics</div>
+    <a class="sidebar-link" href="#analyticsSection" onclick="document.getElementById('analyticsSection').scrollIntoView({behavior:'smooth'})"><i class="bi bi-bar-chart-line"></i>Weekly Stats</a>
+    <hr style="border-color:rgba(255,255,255,.1);margin:.75rem .5rem">
+    <a class="sidebar-link text-danger-hover" href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <!-- Header -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Good Day, <span>{{session.username}}</span> ✦</h1>
+        <p style="color:var(--muted);font-size:.82rem;margin:0"><i class="bi bi-calendar3 me-1"></i>{{ now().strftime('%A, %d %B %Y') if now else '' }}</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn-sk-primary" data-bs-toggle="modal" data-bs-target="#newTaskModal"><i class="bi bi-plus-circle"></i> New Task</button>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="0">
+        <div class="stat-card"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Productivity</div><div class="stat-value" style="color:var(--blue)">{{productivity}}%</div></div>
+          <div class="stat-icon yellow"><i class="bi bi-lightning-charge-fill"></i></div>
+        </div><div class="sk-progress mt-2"><div class="sk-progress-fill" style="width:{{productivity}}%"></div></div></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="80">
+        <div class="stat-card blue"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Hours Today</div><div class="stat-value">{{total_hours}}</div></div>
+          <div class="stat-icon blue"><i class="bi bi-clock-fill"></i></div>
+        </div><small style="color:var(--muted);font-size:.72rem">Target: 8 hrs</small></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="160">
+        <div class="stat-card green"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Tasks Today</div><div class="stat-value">{{today_tasks|length}}</div></div>
+          <div class="stat-icon green"><i class="bi bi-check2-all"></i></div>
+        </div><small style="color:var(--muted);font-size:.72rem">{{completed|length}} completed</small></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="240">
+        <div class="stat-card red"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Assigned</div><div class="stat-value">{{assigned|length}}</div></div>
+          <div class="stat-icon red"><i class="bi bi-inbox-fill"></i></div>
+        </div><small style="color:var(--muted);font-size:.72rem">Pending review</small></div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Task Tracker -->
+      <div class="col-lg-5" data-aos="fade-up">
+        <div class="task-tracker mb-3">
+          <div class="tracker-title mb-1"><i class="bi bi-stopwatch me-2"></i>Time Tracker</div>
+          {% if active_task %}
+          <div style="font-size:.82rem;opacity:.8;margin-bottom:.5rem">
+            <i class="bi bi-record-circle-fill text-success me-1"></i>
+            Active: <strong>{{active_task.title}}</strong>
+            {% if active_task.status=='on_break' %}<span class="badge-break ms-2"><i class="bi bi-pause-fill me-1"></i>On Break</span>{% endif %}
+          </div>
+          {% endif %}
+          <div class="timer-display" id="timerDisplay">00:00:00</div>
+          <div class="tracker-btns">
+            <button class="btn-track start" id="btnStart" onclick="startTask()" {% if active_task %}disabled{% endif %}>
+              <i class="bi bi-play-fill"></i> Start
+            </button>
+            <button class="btn-track stop" id="btnStop" onclick="stopTask()" {% if not active_task %}disabled{% endif %}>
+              <i class="bi bi-stop-fill"></i> Stop
+            </button>
+            <button class="btn-track break" id="btnBreak" onclick="takeBreak()" {% if not active_task or active_task.status=='on_break' %}disabled{% endif %}>
+              <i class="bi bi-pause-fill"></i> Break
+            </button>
+            <button class="btn-track resume" id="btnResume" onclick="resumeTask()" {% if not active_task or active_task.status!='on_break' %}disabled{% endif %}>
+              <i class="bi bi-play-circle-fill"></i> Resume
+            </button>
+          </div>
+          {% if active_task %}
+          <div class="mt-3">
+            <textarea id="notesInput" class="form-control form-control-sm" rows="2" placeholder="Add notes..." style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff;font-size:.8rem">{{active_task.notes or ''}}</textarea>
+            <button class="btn-track start mt-1" style="padding:.4rem 1rem;font-size:.75rem" onclick="saveNotes()"><i class="bi bi-save me-1"></i>Save Notes</button>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Productivity Ring -->
+        <div class="skagen-card">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-speedometer2"></i>Daily Productivity</span></div>
+          <div class="card-body-sk">
+            <div class="prod-ring-wrap">
+              <div class="prod-ring">
+                <svg width="140" height="140">
+                  <circle class="prod-ring-bg" cx="70" cy="70" r="55"/>
+                  <circle class="prod-ring-fill" id="prodRing" cx="70" cy="70" r="55"
+                    stroke-dasharray="345.4" stroke-dashoffset="{{345.4*(1-productivity/100)}}"/>
+                </svg>
+                <div class="prod-pct" id="prodPct">{{productivity}}%</div>
+              </div>
+              <div class="prod-label">{{total_hours}} / 8 hrs worked</div>
+            </div>
+            <div class="row g-2 mt-1 text-center">
+              <div class="col-4"><div style="font-size:1.1rem;font-weight:800;color:var(--blue)">{{total_hours}}</div><div style="font-size:.7rem;color:var(--muted)">Prod. Hrs</div></div>
+              <div class="col-4"><div style="font-size:1.1rem;font-weight:800;color:#10b981">{{today_tasks|length}}</div><div style="font-size:.7rem;color:var(--muted)">Tasks</div></div>
+              <div class="col-4"><div style="font-size:1.1rem;font-weight:800;color:#ef4444">{{(8-total_hours)|round(2)}}</div><div style="font-size:.7rem;color:var(--muted)">Remaining</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="col-lg-7">
+        <!-- Weekly Chart -->
+        <div class="skagen-card mb-3" id="analyticsSection" data-aos="fade-up">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-bar-chart-line-fill"></i>Weekly Productivity</span></div>
+          <div class="card-body-sk"><div class="chart-wrap"><canvas id="weeklyChart"></canvas></div></div>
+        </div>
+
+        <!-- Assigned Tasks -->
+        <div class="skagen-card mb-3" id="assignedSection" data-aos="fade-up">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-inbox-fill"></i>Assigned Tasks</span></div>
+          <div class="card-body-sk p-0">
+            {% if assigned %}
+            <table class="sk-table">
+              <thead><tr><th>Task</th><th>Assigned By</th><th>Deadline</th><th>Action</th></tr></thead>
+              <tbody>
+                {% for t in assigned %}
+                <tr>
+                  <td><strong>{{t.title}}</strong><br><small style="color:var(--muted)">{{t.description[:50] if t.description else ''}}</small></td>
+                  <td>{{t.by_name}}</td>
+                  <td><small>{{t.deadline or 'No deadline'}}</small></td>
+                  <td><button class="btn-sk-primary" style="font-size:.72rem;padding:.3rem .8rem" onclick="startAssigned({{t.id}},'{{t.title}}')"><i class="bi bi-play-fill me-1"></i>Start</button></td>
+                </tr>{% endfor %}
+              </tbody>
+            </table>
+            {% else %}<div class="empty-state"><i class="bi bi-inbox"></i><p>No assigned tasks</p></div>{% endif %}
+          </div>
+        </div>
+
+        <!-- Today's Tasks -->
+        <div class="skagen-card" id="taskSection" data-aos="fade-up">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-list-task"></i>Today's Tasks</span></div>
+          <div class="card-body-sk p-0">
+            {% if today_tasks %}
+            <div style="overflow-x:auto">
+            <table class="sk-table">
+              <thead><tr><th>Title</th><th>Start</th><th>End</th><th>Status</th><th>Productivity</th></tr></thead>
+              <tbody>{% for t in today_tasks %}
+                <tr>
+                  <td><strong>{{t.title}}</strong></td>
+                  <td><small>{{t.start_time[11:16] if t.start_time else '—'}}</small></td>
+                  <td><small>{{t.end_time[11:16] if t.end_time else '—'}}</small></td>
+                  <td>
+                    {% if t.status=='active' %}<span class="badge-sk badge-active"><span class="live-dot me-1"></span>Active</span>
+                    {% elif t.status=='on_break' %}<span class="badge-sk badge-break"><i class="bi bi-pause me-1"></i>Break</span>
+                    {% elif t.status=='completed' %}<span class="badge-sk badge-completed"><i class="bi bi-check me-1"></i>Done</span>
+                    {% else %}<span class="badge-sk badge-pending">Pending</span>{% endif %}
+                  </td>
+                  <td>
+                    {% if t.status=='completed' and t.start_time and t.end_time %}
+                    {% set psecs = ((t.end_time|string|strptime('%Y-%m-%d %H:%M:%S') - t.start_time|string|strptime('%Y-%m-%d %H:%M:%S')).total_seconds() - (t.total_break_seconds or 0)) %}
+                    <div class="sk-progress" style="width:80px"><div class="sk-progress-fill" style="width:{{[100,psecs/288]|min}}%"></div></div>
+                    {% else %}<span style="color:var(--muted);font-size:.75rem">—</span>{% endif %}
+                  </td>
+                </tr>{% endfor %}
+              </tbody>
+            </table></div>
+            {% else %}<div class="empty-state"><i class="bi bi-clipboard-x"></i><p>No tasks today — start a new one!</p></div>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Task Modal -->
+<div class="modal fade" id="newTaskModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-plus-circle me-2" style="color:#fff32f"></i>New Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label fw-bold">Task Title <span class="text-danger">*</span></label>
+        <input type="text" id="newTitle" class="form-control" placeholder="What are you working on?"/></div>
+      <div class="mb-3"><label class="form-label fw-bold">Description</label>
+        <textarea id="newDesc" class="form-control" rows="3" placeholder="Brief description..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sk-ghost" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn-sk-primary" onclick="startFromModal()"><i class="bi bi-play-fill me-1"></i>Start Task</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+const ACTIVE_ID = {% if active_task %}{{active_task.id}}{% else %}null{% endif %};
+const ACTIVE_START = {% if active_task and active_task.start_time %}"{{active_task.start_time}}"{% else %}null{% endif %};
+const ACTIVE_BREAK = {% if active_task and active_task.status=='on_break' %}true{% else %}false{% endif %};
+let taskId = ACTIVE_ID, timerInterval = null, startTs = null;
+
+// Weekly Chart
+const wData = {{weekly|safe}};
+new Chart(document.getElementById('weeklyChart'),{
+  type:'bar',
+  data:{labels:wData.map(d=>d.day),datasets:[{label:'Productive Hours',data:wData.map(d=>d.hours),
+    backgroundColor:'rgba(46,49,145,.7)',borderColor:'#2e3191',borderWidth:2,borderRadius:6,
+    hoverBackgroundColor:'#fff32f',hoverBorderColor:'#000'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true,max:10,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},
+    x:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+// Timer
+function startTimer(fromTs){
+  if(timerInterval)clearInterval(timerInterval);
+  startTs=fromTs||Date.now();
+  timerInterval=setInterval(()=>{
+    const elapsed=Math.floor((Date.now()-startTs)/1000);
+    const h=String(Math.floor(elapsed/3600)).padStart(2,'0');
+    const m=String(Math.floor((elapsed%3600)/60)).padStart(2,'0');
+    const s=String(elapsed%60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent=`${h}:${m}:${s}`;
+  },1000);
+}
+
+if(ACTIVE_ID && ACTIVE_START && !ACTIVE_BREAK){
+  const parts=ACTIVE_START.split(/[\s\-:]/);
+  const d=new Date(parts[0],parts[1]-1,parts[2],parts[3],parts[4],parts[5]);
+  startTimer(d.getTime());
+}
+
+function post(url,data){return fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>r.json());}
+
+function startTask(title,desc){
+  if(!title){showToast('Please enter a task title.','danger');return;}
+  post('/task/start',{title:title,description:desc||''}).then(r=>{
+    if(r.success){taskId=r.task_id;const d=new Date(r.start_time.replace(' ','T'));startTimer(d.getTime());location.reload();}
+  });
+}
+function startFromModal(){
+  const t=document.getElementById('newTitle').value.trim();
+  const d=document.getElementById('newDesc').value.trim();
+  if(!t){document.getElementById('newTitle').classList.add('is-invalid');return;}
+  bootstrap.Modal.getInstance(document.getElementById('newTaskModal')).hide();
+  startTask(t,d);
+}
+function stopTask(){
+  if(!taskId)return;
+  const notes=document.getElementById('notesInput')?.value||'';
+  post('/task/stop',{task_id:taskId,notes:notes}).then(r=>{
+    if(r.success){clearInterval(timerInterval);showToast(`Task completed! Productivity: ${r.productivity}%`,'success');setTimeout(()=>location.reload(),1200);}
+  });
+}
+function takeBreak(){
+  if(!taskId)return;
+  post('/task/break',{task_id:taskId}).then(r=>{if(r.success){clearInterval(timerInterval);location.reload();}});
+}
+function resumeTask(){
+  if(!taskId)return;
+  post('/task/resume',{task_id:taskId}).then(r=>{if(r.success)location.reload();});
+}
+function saveNotes(){
+  if(!taskId)return;
+  const n=document.getElementById('notesInput')?.value||'';
+  post('/task/update-notes',{task_id:taskId,notes:n}).then(()=>showToast('Notes saved!','success'));
+}
+function startAssigned(id,title){
+  post('/assigned-task/start',{assigned_task_id:id}).then(r=>{if(r.success){taskId=r.task_id;location.reload();}});
+}
+function showToast(msg,type='success'){
+  const d=document.createElement('div');
+  d.className=`alert alert-${type} skagen-alert animate__animated animate__slideInRight`;
+  d.style.cssText='position:fixed;top:80px;right:16px;z-index:9999;min-width:260px;font-size:.85rem';
+  d.innerHTML=`<i class="bi bi-check-circle-fill me-2"></i>${msg}`;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),3000);
+}
+
+// Fix: add strptime filter fallback for Jinja2 — skip in JS
+</script>
+{% endblock %}

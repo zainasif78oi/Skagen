@@ -1,0 +1,203 @@
+{% extends "base.html" %}{% block title %}Reports – SKAGEN{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <aside class="sidebar">
+    <div class="sidebar-label">Admin Panel</div>
+    <a class="sidebar-link" href="/admin"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a class="sidebar-link" href="/admin/users"><i class="bi bi-people-fill"></i>User Management</a>
+    <a class="sidebar-link active" href="/admin/reports"><i class="bi bi-bar-chart-line-fill"></i>Reports</a>
+    <hr style="border-color:rgba(255,255,255,.1);margin:.75rem .5rem">
+    <a class="sidebar-link" href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+  </aside>
+  <div class="main-content">
+    <div class="page-header">
+      <div><h1 class="page-title">Reports & <span>Analytics</span></h1>
+        <p style="color:var(--muted);font-size:.82rem;margin:0">Generate, view and export workforce reports</p></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="skagen-card mb-3" data-aos="fade-up">
+      <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-funnel-fill"></i>Report Filters</span></div>
+      <div class="card-body-sk">
+        <div class="row g-3 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label fw-bold small">Report Type</label>
+            <select id="rType" class="form-select form-select-sm" onchange="toggleCustom()">
+              <option value="daily">Daily (Today)</option>
+              <option value="weekly">Weekly (Last 7 days)</option>
+              <option value="custom">Custom Range</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-bold small">Employee</label>
+            <select id="rUser" class="form-select form-select-sm">
+              <option value="all">All Employees</option>
+              {% for e in employees %}<option value="{{e.id}}">{{e.username}}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-2 custom-range d-none">
+            <label class="form-label fw-bold small">From</label>
+            <input type="date" id="rFrom" class="form-control form-control-sm"/>
+          </div>
+          <div class="col-md-2 custom-range d-none">
+            <label class="form-label fw-bold small">To</label>
+            <input type="date" id="rTo" class="form-control form-control-sm"/>
+          </div>
+          <div class="col-md-2 d-flex gap-2">
+            <button class="btn-sk-primary flex-grow-1" onclick="loadReport()"><i class="bi bi-search me-1"></i>Generate</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Report Summary Cards -->
+    <div class="row g-3 mb-3" id="summaryCards" style="display:none!important">
+      <div class="col-6 col-md-3"><div class="stat-card" id="sc1"><div class="stat-label">Total Tasks</div><div class="stat-value" id="sv1">0</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card green" id="sc2"><div class="stat-label">Completed</div><div class="stat-value" id="sv2">0</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card blue"><div class="stat-label">Avg Productivity</div><div class="stat-value" id="sv3">0%</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-label">Total Prod. Hrs</div><div class="stat-value" id="sv4">0</div></div></div>
+    </div>
+
+    <!-- Chart -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-8" id="reportChartWrap" style="display:none">
+        <div class="skagen-card">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-bar-chart-fill"></i>Productivity Chart</span></div>
+          <div class="card-body-sk"><div class="chart-wrap"><canvas id="reportChart"></canvas></div></div>
+        </div>
+      </div>
+      <div class="col-lg-4" id="reportPieWrap" style="display:none">
+        <div class="skagen-card h-100">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-pie-chart-fill"></i>Status Breakdown</span></div>
+          <div class="card-body-sk"><div class="chart-wrap"><canvas id="pieChart"></canvas></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="skagen-card" data-aos="fade-up">
+      <div class="card-header-sk">
+        <span class="card-title-sk"><i class="bi bi-table"></i>Report Data</span>
+        <div class="d-flex gap-2">
+          <div class="search-wrap" style="width:180px"><i class="bi bi-search"></i><input type="text" class="form-control search-input" id="repSearch" placeholder="Search..." oninput="filterTable('repTable',this.value)"/></div>
+          <button class="btn-sk-primary" id="exportBtn" onclick="exportReport()" style="display:none"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</button>
+        </div>
+      </div>
+      <div class="card-body-sk p-0" style="overflow-x:auto">
+        <div id="reportLoading" class="text-center py-4" style="display:none">
+          <div class="spinner-border" style="color:var(--yellow)"></div>
+          <p style="color:var(--muted);margin-top:.5rem;font-size:.85rem">Generating report...</p>
+        </div>
+        <div id="emptyReport" class="empty-state"><i class="bi bi-bar-chart"></i><p>Click "Generate" to load report data</p></div>
+        <table class="sk-table" id="repTable" style="display:none">
+          <thead><tr><th>#</th><th>Employee</th><th>Task Title</th><th>Start</th><th>End</th><th>Break</th><th>Prod. Hours</th><th>Productivity</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody id="repBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let rChartInst=null, pieInst=null;
+function toggleCustom(){
+  const show=document.getElementById('rType').value==='custom';
+  document.querySelectorAll('.custom-range').forEach(e=>{e.classList.toggle('d-none',!show);});
+}
+function filterTable(tid,v){document.querySelectorAll(`#${tid} tbody tr`).forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(v.toLowerCase())?'':'none';});}
+
+function loadReport(){
+  const type=document.getElementById('rType').value;
+  const uid=document.getElementById('rUser').value;
+  const from=document.getElementById('rFrom')?.value||'';
+  const to=document.getElementById('rTo')?.value||'';
+  let url=`/admin/reports/data?type=${type}&uid=${uid}&from=${from}&to=${to}`;
+
+  document.getElementById('reportLoading').style.display='block';
+  document.getElementById('emptyReport').style.display='none';
+  document.getElementById('repTable').style.display='none';
+
+  fetch(url).then(r=>r.json()).then(data=>{
+    document.getElementById('reportLoading').style.display='none';
+    if(!data.length){document.getElementById('emptyReport').style.display='block';return;}
+
+    // Summary
+    const total=data.length;
+    const done=data.filter(d=>d.status==='completed').length;
+    const avgProd=Math.round(data.reduce((s,d)=>s+(d.prod_pct||0),0)/total);
+    const totalHrs=data.reduce((s,d)=>s+(d.prod_hrs||0),0).toFixed(2);
+    document.getElementById('sv1').textContent=total;
+    document.getElementById('sv2').textContent=done;
+    document.getElementById('sv3').textContent=avgProd+'%';
+    document.getElementById('sv4').textContent=totalHrs;
+    document.getElementById('summaryCards').style.removeProperty('display');
+
+    // Table
+    const tbody=document.getElementById('repBody');
+    tbody.innerHTML=data.map((d,i)=>`<tr>
+      <td style="font-weight:700;color:var(--muted)">${i+1}</td>
+      <td><div class="d-flex align-items-center gap-2"><div class="user-avatar" style="width:26px;height:26px;font-size:.7rem">${(d.username||'?')[0].toUpperCase()}</div>${d.username||'—'}</div></td>
+      <td><strong>${d.title||'—'}</strong></td>
+      <td><small>${(d.start_time||'—').substring(11,16)||'—'}</small></td>
+      <td><small>${(d.end_time||'—').substring(11,16)||'—'}</small></td>
+      <td><small>${Math.round((d.total_break_seconds||0)/60)} min</small></td>
+      <td><strong style="color:var(--blue)">${d.prod_hrs||0} hrs</strong></td>
+      <td><div class="d-flex align-items-center gap-2">
+        <div class="sk-progress" style="width:70px"><div class="sk-progress-fill" style="width:${d.prod_pct||0}%"></div></div>
+        <small>${d.prod_pct||0}%</small>
+      </div></td>
+      <td>${statusBadge(d.status)}</td>
+      <td><small style="color:var(--muted)">${(d.notes||'').substring(0,30)}</small></td>
+    </tr>`).join('');
+    document.getElementById('repTable').style.display='table';
+    document.getElementById('exportBtn').style.display='inline-flex';
+
+    // Charts
+    buildCharts(data);
+  });
+}
+
+function statusBadge(s){
+  const m={active:'badge-active',on_break:'badge-break',completed:'badge-completed',pending:'badge-pending'};
+  return `<span class="badge-sk ${m[s]||'badge-pending'}">${s||'—'}</span>`;
+}
+
+function buildCharts(data){
+  document.getElementById('reportChartWrap').style.display='block';
+  document.getElementById('reportPieWrap').style.display='block';
+
+  // Group by user
+  const byUser={};
+  data.forEach(d=>{if(!byUser[d.username])byUser[d.username]={hrs:0,count:0};byUser[d.username].hrs+=d.prod_hrs||0;byUser[d.username].count++;});
+  const uNames=Object.keys(byUser);
+
+  if(rChartInst)rChartInst.destroy();
+  rChartInst=new Chart(document.getElementById('reportChart'),{
+    type:'bar',
+    data:{labels:uNames,datasets:[
+      {label:'Productive Hrs',data:uNames.map(u=>byUser[u].hrs.toFixed(2)),backgroundColor:'rgba(46,49,145,.75)',borderColor:'#2e3191',borderWidth:2,borderRadius:6},
+      {label:'Tasks',data:uNames.map(u=>byUser[u].count),backgroundColor:'rgba(255,243,47,.7)',borderColor:'#e0c000',borderWidth:2,borderRadius:6}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:10}}}},scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.05)'}},x:{grid:{display:false}}}}
+  });
+
+  const statCounts={completed:0,active:0,on_break:0,pending:0};
+  data.forEach(d=>{if(statCounts[d.status]!==undefined)statCounts[d.status]++;});
+  if(pieInst)pieInst.destroy();
+  pieInst=new Chart(document.getElementById('pieChart'),{
+    type:'doughnut',
+    data:{labels:['Completed','Active','On Break','Pending'],
+      datasets:[{data:Object.values(statCounts),backgroundColor:['#3b82f6','#10b981','#f59e0b','#9ca3af'],borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}
+  });
+}
+
+function exportReport(){
+  const type=document.getElementById('rType').value;
+  const uid=document.getElementById('rUser').value;
+  const from=document.getElementById('rFrom')?.value||'';
+  const to=document.getElementById('rTo')?.value||'';
+  window.location.href=`/admin/reports/export?type=${type}&uid=${uid}&from=${from}&to=${to}`;
+}
+</script>
+{% endblock %}

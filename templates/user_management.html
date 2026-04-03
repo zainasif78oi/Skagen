@@ -1,0 +1,131 @@
+{% extends "base.html" %}{% block title %}User Management – SKAGEN{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <aside class="sidebar">
+    <div class="sidebar-label">Admin Panel</div>
+    <a class="sidebar-link" href="/admin"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a class="sidebar-link active" href="/admin/users"><i class="bi bi-people-fill"></i>User Management</a>
+    <a class="sidebar-link" href="/admin/reports"><i class="bi bi-bar-chart-line-fill"></i>Reports</a>
+    <hr style="border-color:rgba(255,255,255,.1);margin:.75rem .5rem">
+    <a class="sidebar-link" href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+  </aside>
+  <div class="main-content">
+    <div class="page-header">
+      <div><h1 class="page-title">User <span>Management</span></h1>
+        <p style="color:var(--muted);font-size:.82rem;margin:0">{{users|length}} registered employees</p></div>
+      <div class="search-wrap" style="width:240px">
+        <i class="bi bi-search"></i>
+        <input type="text" class="form-control search-input" id="userSearch" placeholder="Search users..." oninput="filterTable('usersTable',this.value)"/>
+      </div>
+    </div>
+
+    <div class="skagen-card" data-aos="fade-up">
+      <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-people-fill"></i>All Employees</span>
+        <span class="badge-sk badge-completed">{{users|length}} total</span></div>
+      <div class="card-body-sk p-0" style="overflow-x:auto">
+        <table class="sk-table" id="usersTable">
+          <thead><tr><th>#</th><th>Employee</th><th>Email</th><th>Total Tasks</th><th>Completed</th><th>Active</th><th>Joined</th><th>Performance</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td style="font-weight:700;color:var(--muted)">{{loop.index}}</td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <div class="user-avatar">{{u.username[0].upper()}}</div>
+                  <div><div style="font-weight:600;font-size:.87rem">{{u.username}}</div></div>
+                </div>
+              </td>
+              <td><small style="color:var(--muted)">{{u.email}}</small></td>
+              <td><span class="badge-sk badge-pending">{{u.total or 0}}</span></td>
+              <td><span class="badge-sk badge-completed">{{u.done or 0}}</span></td>
+              <td>{% if u.active %}<span class="badge-sk badge-active"><span class="live-dot me-1"></span>{{u.active}}</span>{% else %}<span style="color:var(--muted);font-size:.75rem">—</span>{% endif %}</td>
+              <td><small>{{u.created_at[:10] if u.created_at else ''}}</small></td>
+              <td>
+                {% if u.total %}
+                <div class="d-flex align-items-center gap-2">
+                  <div class="sk-progress" style="width:70px"><div class="sk-progress-fill" style="width:{{[(u.done or 0)/(u.total)*100,100]|min|round}}%"></div></div>
+                  <small>{{((u.done or 0)/(u.total)*100)|round}}%</small>
+                </div>
+                {% else %}<span style="color:var(--muted);font-size:.75rem">No data</span>{% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <button class="btn-sk-primary" style="font-size:.72rem;padding:.3rem .7rem" onclick="openPerf({{u.id}},'{{u.username}}')"><i class="bi bi-graph-up"></i></button>
+                  <button class="btn-sk-ghost" style="font-size:.72rem;padding:.3rem .7rem" onclick="openEdit({{u.id}},'{{u.username}}','{{u.email}}')"><i class="bi bi-pencil"></i></button>
+                  <button class="btn-sk-danger" style="font-size:.72rem;padding:.3rem .7rem" onclick="delUser({{u.id}},'{{u.username}}')"><i class="bi bi-trash"></i></button>
+                </div>
+              </td>
+            </tr>{% endfor %}
+          </tbody>
+        </table>
+        {% if not users %}<div class="empty-state"><i class="bi bi-people"></i><p>No employees registered yet</p></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil me-2" style="color:#fff32f"></i>Edit User</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editUid"/>
+      <div class="mb-3"><label class="form-label fw-bold">Username</label><input type="text" id="editUname" class="form-control"/></div>
+      <div class="mb-3"><label class="form-label fw-bold">Email</label><input type="email" id="editUemail" class="form-control"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sk-ghost" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn-sk-primary" onclick="saveUser()"><i class="bi bi-save me-1"></i>Save</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Performance Modal -->
+<div class="modal fade" id="perfModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="perfTitle"><i class="bi bi-graph-up me-2" style="color:#fff32f"></i>Performance</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="row g-3 mb-3" id="perfStats"></div>
+      <div class="chart-wrap"><canvas id="perfChart"></canvas></div>
+    </div>
+  </div></div>
+</div>
+
+<script>
+let perfChartInst=null;
+function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());}
+function filterTable(tid,v){document.querySelectorAll(`#${tid} tbody tr`).forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(v.toLowerCase())?'':'none';});}
+
+function openEdit(id,name,email){
+  document.getElementById('editUid').value=id;
+  document.getElementById('editUname').value=name;
+  document.getElementById('editUemail').value=email;
+  new bootstrap.Modal(document.getElementById('editModal')).show();
+}
+function saveUser(){
+  post('/admin/user/edit',{id:document.getElementById('editUid').value,username:document.getElementById('editUname').value,email:document.getElementById('editUemail').value})
+    .then(r=>{if(r.success){bootstrap.Modal.getInstance(document.getElementById('editModal')).hide();location.reload();}});
+}
+function delUser(id,name){
+  if(!confirm(`Delete ${name}? This will remove all their data.`))return;
+  post('/admin/user/delete',{id:id}).then(r=>{if(r.success)location.reload();});
+}
+function openPerf(id,name){
+  document.getElementById('perfTitle').innerHTML=`<i class="bi bi-graph-up me-2" style="color:#fff32f"></i>${name} — Performance`;
+  fetch(`/admin/user/${id}/perf`).then(r=>r.json()).then(d=>{
+    document.getElementById('perfStats').innerHTML=`
+      <div class="col-4"><div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value">${d.total}</div></div></div>
+      <div class="col-4"><div class="stat-card blue"><div class="stat-label">Completed</div><div class="stat-value">${d.completed}</div></div></div>
+      <div class="col-4"><div class="stat-card green"><div class="stat-label">Avg Daily Hrs</div><div class="stat-value">${d.avg_daily_hours||0}</div></div></div>`;
+    if(perfChartInst)perfChartInst.destroy();
+    perfChartInst=new Chart(document.getElementById('perfChart'),{
+      type:'line',
+      data:{labels:d.daily.map(x=>x.day),datasets:[{label:'Productive Hours',data:d.daily.map(x=>x.hours),
+        borderColor:'#2e3191',backgroundColor:'rgba(46,49,145,.1)',borderWidth:2.5,pointBackgroundColor:'#fff32f',pointRadius:5,fill:true,tension:.4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.05)'}},x:{grid:{display:false}}}}
+    });
+  });
+  new bootstrap.Modal(document.getElementById('perfModal')).show();
+}
+</script>
+{% endblock %}

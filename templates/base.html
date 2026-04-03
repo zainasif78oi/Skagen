@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% block title %}SKAGEN{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet"/>
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}"/>
+{% block css %}{% endblock %}
+</head>
+<body>
+{% if session.get('user_id') %}
+<nav class="navbar navbar-expand-lg skagen-navbar fixed-top">
+  <div class="container-fluid px-3">
+    <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+      <div class="brand-logo-wrap">
+        <svg width="36" height="36" viewBox="0 0 100 100" fill="none">
+          <ellipse cx="52" cy="55" rx="32" ry="22" fill="#000"/>
+          <path d="M20 45 Q35 20 70 28 Q90 32 88 22 Q80 10 55 15 Q20 18 15 45 Z" fill="#2e3191"/>
+          <circle cx="52" cy="55" r="12" fill="#fff32f" opacity=".9"/>
+          <circle cx="52" cy="55" r="8" fill="#000"/>
+          <circle cx="52" cy="55" r="4" fill="#2e3191"/>
+          <path d="M30 35 L32 29 L34 35 L40 35 L35 39 L37 45 L32 41 L27 45 L29 39 L24 35 Z" fill="#fff32f"/>
+          <path d="M27 32 L28.5 27.5 L30 32 L34.5 32 L31 34.5 L32.5 39 L28.5 36.5 L24.5 39 L26 34.5 L22.5 32 Z" fill="#fff32f" opacity=".6"/>
+          <path d="M78 18 L85 10 M85 10 L78 10 M85 10 L85 18" stroke="#fff32f" stroke-width="2.5" stroke-linecap="round"/>
+          <rect x="6" y="80" width="5" height="16" fill="#2e3191" rx="1"/>
+          <rect x="13" y="74" width="5" height="22" fill="#2e3191" rx="1"/>
+          <rect x="20" y="67" width="5" height="29" fill="#2e3191" rx="1"/>
+        </svg>
+      </div>
+      <div><span class="brand-name">SKAGEN</span><small class="brand-sub d-none d-md-block">Productions & Marketing</small></div>
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navC">
+      <i class="bi bi-list" style="color:#fff32f;font-size:1.6rem"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="navC">
+      <ul class="navbar-nav ms-auto align-items-center gap-1">
+        {% if session.get('role')=='admin' %}
+        <li class="nav-item"><a class="nav-link nav-pill {% if request.endpoint=='admin_dashboard' %}active{% endif %}" href="/admin"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill {% if request.endpoint=='user_mgmt' %}active{% endif %}" href="/admin/users"><i class="bi bi-people-fill me-1"></i>Users</a></li>
+        <li class="nav-item"><a class="nav-link nav-pill {% if request.endpoint=='reports' %}active{% endif %}" href="/admin/reports"><i class="bi bi-bar-chart-line-fill me-1"></i>Reports</a></li>
+        {% else %}
+        <li class="nav-item"><a class="nav-link nav-pill {% if request.endpoint=='employee_dashboard' %}active{% endif %}" href="/dashboard"><i class="bi bi-grid-fill me-1"></i>Dashboard</a></li>
+        {% endif %}
+        <li class="nav-item">
+          <button class="btn dark-toggle" onclick="toggleDark()"><i class="bi bi-moon-stars-fill" id="dkIcon"></i></button>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link position-relative px-2" href="#" data-bs-toggle="dropdown">
+            <i class="bi bi-bell-fill" style="font-size:1.1rem;color:#fff32f"></i>
+            {% if unread_count is defined and unread_count>0 %}<span class="badge-notif">{{unread_count}}</span>{% endif %}
+          </a>
+          <div class="dropdown-menu dropdown-menu-end notif-dropdown" style="width:300px">
+            <div class="notif-header"><span><i class="bi bi-bell me-1"></i>Notifications</span><button class="btn-xs" onclick="markRead()">Mark read</button></div>
+            <div class="notif-list">
+              {% if notifications is defined and notifications %}{% for n in notifications %}
+              <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+                <i class="bi bi-info-circle me-1" style="color:#2e3191"></i>{{n.message}}
+                <small class="d-block text-muted mt-1" style="font-size:.7rem">{{n.created_at}}</small>
+              </div>{% endfor %}{% else %}<p class="text-center py-3 small" style="color:var(--muted)">No notifications</p>{% endif %}
+            </div>
+          </div>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link d-flex align-items-center gap-2" href="#" data-bs-toggle="dropdown">
+            <div class="avatar-circle">{{session.get('username','U')[0].upper()}}</div>
+            <span class="d-none d-md-inline text-white" style="font-size:.85rem;font-weight:600">{{session.get('username')}}</span>
+            <i class="bi bi-chevron-down" style="color:#fff32f;font-size:.7rem"></i>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end user-dropdown">
+            <li><div class="px-3 py-2"><strong style="font-size:.85rem">{{session.get('username')}}</strong><br><small class="text-muted">{{session.get('email')}}</small></div></li>
+            <li><hr class="dropdown-divider m-0"></li>
+            <li><div class="px-3 py-1"><span class="badge-role">{{session.get('role','').upper()}}</span></div></li>
+            <li><a class="dropdown-item text-danger" href="/logout"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+{% endif %}
+<div class="flash-container">
+  {% with msgs=get_flashed_messages(with_categories=true) %}{% if msgs %}
+  {% for cat,msg in msgs %}
+  <div class="alert alert-{{cat}} alert-dismissible fade show skagen-alert animate__animated animate__slideInRight" role="alert">
+    <i class="bi {% if cat=='success' %}bi-check-circle-fill{% elif cat=='danger' %}bi-x-circle-fill{% else %}bi-info-circle-fill{% endif %} me-2"></i>{{msg}}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>{% endfor %}{% endif %}{% endwith %}
+</div>
+<main class="{% if session.get('user_id') %}with-navbar{% endif %}">{% block content %}{% endblock %}</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+<script>
+AOS.init({duration:700,once:true,easing:'ease-out-cubic'});
+function toggleDark(){
+  const h=document.documentElement,d=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',d?'light':'dark');
+  document.getElementById('dkIcon').className=d?'bi bi-moon-stars-fill':'bi bi-sun-fill';
+  localStorage.setItem('sk_theme',d?'light':'dark');
+}
+(function(){
+  const t=localStorage.getItem('sk_theme')||'light';
+  document.documentElement.setAttribute('data-theme',t);
+  const i=document.getElementById('dkIcon');
+  if(i)i.className=t==='dark'?'bi bi-sun-fill':'bi bi-moon-stars-fill';
+})();
+function markRead(){
+  fetch('/notifications/mark-read',{method:'POST'}).then(()=>{
+    document.querySelectorAll('.badge-notif').forEach(e=>e.remove());
+    document.querySelectorAll('.notif-item.unread').forEach(e=>e.classList.remove('unread'));
+  });
+}
+setTimeout(()=>document.querySelectorAll('.skagen-alert').forEach(a=>{a.classList.add('animate__fadeOut');setTimeout(()=>a.remove(),500);}),4500);
+</script>
+{% block js %}{% endblock %}
+</body>
+</html>

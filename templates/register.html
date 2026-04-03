@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% block title %}Register – SKAGEN{% endblock %}
+{% block content %}
+<div class="auth-page" style="align-items:flex-start;padding:2rem 1rem">
+  <div class="auth-bg-stars" id="starsContainer"></div>
+  <div class="auth-card animate__animated animate__fadeInUp" style="max-width:560px;margin:auto">
+    <div class="auth-logo">
+      <div class="logo-icon"><i class="bi bi-person-plus-fill" style="font-size:1.8rem;color:#000"></i></div>
+      <div class="auth-title">CREATE ACCOUNT</div>
+      <div class="auth-subtitle">Join the SKAGEN Team</div>
+    </div>
+    <form method="POST" action="/register" id="regForm" autocomplete="off">
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-person me-1"></i>Username</label>
+          <input type="text" name="username" class="form-control" placeholder="John Doe" required/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-envelope me-1"></i>Gmail</label>
+          <input type="email" name="email" class="form-control" placeholder="john@gmail.com" required/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-lock me-1"></i>Password</label>
+          <div class="position-relative">
+            <input type="password" name="password" id="pw1" class="form-control pe-5" placeholder="Min 8 chars" required oninput="checkStrength(this.value)"/>
+            <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y pe-3 border-0 p-0" onclick="togglePw('pw1','eye1')" style="background:transparent;color:rgba(255,255,255,.5)"><i class="bi bi-eye" id="eye1"></i></button>
+          </div>
+          <div class="strength-bar mt-1"><div class="strength-fill" id="strFill"></div></div>
+          <small id="strText" style="color:rgba(255,255,255,.5);font-size:.7rem"></small>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-lock-fill me-1"></i>Confirm Password</label>
+          <div class="position-relative">
+            <input type="password" name="confirm_password" id="pw2" class="form-control pe-5" placeholder="Repeat password" required/>
+            <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y pe-3 border-0 p-0" onclick="togglePw('pw2','eye2')" style="background:transparent;color:rgba(255,255,255,.5)"><i class="bi bi-eye" id="eye2"></i></button>
+          </div>
+        </div>
+      </div>
+      <hr style="border-color:rgba(255,255,255,.1);margin:.5rem 0 1rem">
+      <div style="color:rgba(255,255,255,.7);font-size:.82rem;margin-bottom:.75rem"><i class="bi bi-shield-lock me-1" style="color:#fff32f"></i><strong>Security Questions</strong> — Answer any 3</div>
+      {% for i in range(1,4) %}
+      <div class="row g-2 mb-3">
+        <div class="col-md-7">
+          <label class="form-label" style="font-size:.75rem">Question {{i}}</label>
+          <select name="q{{i}}" class="form-select form-select-sm" required>
+            <option value="">-- Select a question --</option>
+            {% for q in questions %}<option value="{{q}}">{{q}}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label" style="font-size:.75rem">Answer {{i}}</label>
+          <input type="text" name="a{{i}}" class="form-control form-control-sm" placeholder="Your answer" required/>
+        </div>
+      </div>{% endfor %}
+      <button type="submit" class="btn-yellow w-100 py-3 rounded-3 mt-1" style="font-size:.9rem">
+        <i class="bi bi-person-check me-2"></i>Create Account
+      </button>
+      <p class="text-center mt-3" style="font-size:.82rem;color:rgba(255,255,255,.5)">Already registered? <a href="/login" class="auth-link">Sign In</a></p>
+    </form>
+  </div>
+</div>
+<script>
+function togglePw(id,eye){const i=document.getElementById(id),e=document.getElementById(eye);i.type=i.type==='password'?'text':'password';e.className=i.type==='password'?'bi bi-eye':'bi bi-eye-slash';}
+function checkStrength(v){
+  const f=document.getElementById('strFill'),t=document.getElementById('strText');
+  let s=0,msg='',col='';
+  if(v.length>=8)s++;if(/[A-Z]/.test(v))s++;if(/[0-9]/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;
+  const w=[0,25,50,75,100][s],colors=['#ef4444','#f97316','#eab308','#22c55e'],labels=['','Weak','Fair','Good','Strong'];
+  f.style.width=w+'%';f.style.background=colors[s-1]||'#ef4444';t.textContent=labels[s]||'';t.style.color=colors[s-1]||'#ef4444';
+}
+const sc=document.getElementById('starsContainer');
+for(let i=0;i<40;i++){const s=document.createElement('span');const sz=Math.random()*3+2;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*2}s`;sc.appendChild(s);}
+</script>
+{% endblock %}

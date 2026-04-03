@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block title %}Login – SKAGEN{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-bg-stars" id="starsContainer"></div>
+  <div class="auth-card animate__animated animate__fadeInUp" style="max-width:420px">
+    <div class="auth-logo">
+      <div class="logo-icon">
+        <svg width="44" height="44" viewBox="0 0 100 100" fill="none">
+          <ellipse cx="52" cy="55" rx="32" ry="22" fill="#000"/>
+          <path d="M20 45 Q35 20 70 28 Q90 32 88 22 Q80 10 55 15 Q20 18 15 45 Z" fill="#2e3191"/>
+          <circle cx="52" cy="55" r="12" fill="#fff32f"/>
+          <circle cx="52" cy="55" r="8" fill="#000"/>
+          <circle cx="52" cy="55" r="4" fill="#2e3191"/>
+          <path d="M30 35 L32 29 L34 35 L40 35 L35 39 L37 45 L32 41 L27 45 L29 39 L24 35 Z" fill="#fff32f"/>
+        </svg>
+      </div>
+      <div class="auth-title">SKAGEN</div>
+      <div class="auth-subtitle">Workforce Productivity System</div>
+    </div>
+    <form method="POST" action="/login" autocomplete="off">
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-envelope me-1"></i>Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="your@email.com" required autofocus/>
+      </div>
+      <div class="mb-4">
+        <label class="form-label"><i class="bi bi-lock me-1"></i>Password</label>
+        <div class="position-relative">
+          <input type="password" name="password" id="loginPw" class="form-control pe-5" placeholder="••••••••" required/>
+          <button type="button" class="btn position-absolute top-50 end-0 translate-middle-y pe-3 border-0 p-0" onclick="togglePw('loginPw','eyeLogin')" style="background:transparent;color:rgba(255,255,255,.5)"><i class="bi bi-eye" id="eyeLogin"></i></button>
+        </div>
+      </div>
+      <button type="submit" class="btn-yellow w-100 py-3 rounded-3 mb-3" style="font-size:.95rem">
+        <i class="bi bi-arrow-right-circle me-2"></i>Sign In
+      </button>
+      <div class="text-center" style="font-size:.82rem;color:rgba(255,255,255,.5)">
+        Don't have an account? <a href="/register" class="auth-link">Register</a>
+        &nbsp;·&nbsp; <a href="/forgot" class="auth-link">Forgot Password?</a>
+      </div>
+    </form>
+    <hr style="border-color:rgba(255,255,255,.1);margin:1.25rem 0">
+    <div style="background:rgba(255,243,47,.07);border:1px solid rgba(255,243,47,.2);border-radius:8px;padding:.75rem 1rem;font-size:.75rem;color:rgba(255,255,255,.6)">
+      <strong style="color:#fff32f">Admin Credentials:</strong><br>
+      admin1@skagen.com / admin2@skagen.com<br>
+      Password: <strong style="color:#fff32f">Skagen@123</strong>
+    </div>
+  </div>
+</div>
+<script>
+function togglePw(id,eye){const i=document.getElementById(id),e=document.getElementById(eye);i.type=i.type==='password'?'text':'password';e.className=i.type==='password'?'bi bi-eye':'bi bi-eye-slash';}
+const sc=document.getElementById('starsContainer');
+for(let i=0;i<60;i++){const s=document.createElement('span');const size=Math.random()*4+2;s.style.cssText=`width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*2}s`;sc.appendChild(s);}
+</script>
+{% endblock %}

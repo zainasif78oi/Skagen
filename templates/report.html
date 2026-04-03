@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}SKAGEN - Register{% endblock %}
+
+{% block content %}
+<div class="skagen-container min-vh-100">
+    <!-- Animated Background -->
+    <div class="hero-bg position-fixed w-100 h-100"></div>
+    
+    <!-- Main Content -->
+    <div class="container py-5">
+        <div class="row justify-content-center align-items-center min-vh-100">
+            <div class="col-xl-5 col-lg-6 col-md-8">
+                
+                
+                <!-- Registration Form -->
+                <div class="card glass-card shadow-lg border-0" data-aos="fade-up">
+                    <div class="card-body p-5">
+                        <h3 class="skagen-title text-center mb-4">Sign Up</h3>
+                        
+                        <form method="POST" id="registerForm" novalidate>
+                            <!-- Row 1: Username & Email -->
+                            <div class="row">
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-bold">Username</label>
+                                    <input type="text" class="form-control skagen-input" 
+                                           name="username" id="username" required 
+                                           placeholder="Enter username" minlength="3">
+                                    <div class="invalid-feedback">Minimum 3 characters</div>
+                                </div>
+                                <div class="col-md-6 mb-4">
+                                    <label class="form-label fw-bold">Gmail Address</label>
+                                    <input type="email" class="form-control skagen-input" 
+                                           name="email" id="email" required 
+                                           placeholder="yourname@gmail.com">
+                                    <div class="invalid-feedback">Valid Gmail required</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Password -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Password <span class="text-warning">(Letters + Numbers Only)</span></label>
+                                <input type="password" class="form-control skagen-input" 
+                                       name="password" id="password" required minlength="8"
+                                       placeholder="Minimum 8 characters">
+                                <div class="form-text small">Only A-Z, a-z, 0-9 allowed (no special chars)</div>
+                                <div class="invalid-feedback">Password too weak or contains special characters</div>
+                                <div class="password-strength mt-2"></div>
+                            </div>
+                            
+                            <!-- Security Questions -->
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Security Questions <small class="text-muted">(Choose any 3)</small></label>
+                                <div class="questions-grid">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input question-check" type="checkbox" 
+                                               name="questions" value="First pet name?" id="q1">
+                                        <label class="form-check-label" for="q1">What was your first pet's name?</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input question-check" type="checkbox" 
+                                               name="questions" value="Mother maiden name?" id="q2">
+                                        <label class="form-check-label" for="q2">Mother's maiden name?</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input question-check" type="checkbox" 
+                                               name="questions" value="Birth city?" id="q3">
+                                        <label class="form-check-label" for="q3">City you were born in?</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input question-check" type="checkbox" 
+                                               name="questions" value="First school?" id="q4">
+                                        <label class="form-check-label" for="q4">First school name?</label>
+                                    </div>
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input question-check" type="checkbox" 
+                                               name="questions" value="Favorite movie?" id="q5">
+                                        <label class="form-check-label" for="q5">Favorite movie?</label>
+                                    </div>
+                                </div>
+                                <div class="text-danger small mt-1" id="questions-error">Select exactly 3 questions</div>
+                            </div>
+                            
+                            <!-- Answers Section (Hidden Initially) -->
+                            <div class="answers-section" id="answersSection" style="display: none;">
+                                <label class="form-label fw-bold">Answers</label>
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <input type="text" class="form-control skagen-input" name="answers" 
+                                               placeholder="Answer 1" required>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <input type="text" class="form-control skagen-input" name="answers" 
+                                               placeholder="Answer 2" required>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <input type="text" class="form-control skagen-input" name="answers" 
+                                               placeholder="Answer 3" required>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Submit Button -->
+                            <button type="submit" class="btn btn-skagen w-100 mb-3" id="submitBtn">
+                                <span class="btn-text">Create Account</span>
+                                <div class="spinner-border spinner-border-sm ms-2 d-none" role="status"></div>
+                            </button>
+                        </form>
+                        
+                        <!-- Login Link -->
+                        <div class="text-center">
+                            <a href="{{ url_for('login') }}" class="text-white text-decoration-none">
+                                Already have account? <strong>Login</strong>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('registerForm');
+    const password = document.getElementById('password');
+    const questions = document.querySelectorAll('.question-check');
+    const answersSection = document.getElementById('answersSection');
+    const submitBtn = document.getElementById('submitBtn');
+    const questionsError = document.getElementById('questions-error');
+    
+    // Password strength checker
+    password.addEventListener('input', function() {
+        const val = this.value;
+        const strength = document.querySelector('.password-strength');
+        const isValid = /^[a-zA-Z0-9]{8,}$/.test(val);
+        
+        if (val.length < 8) {
+            strength.innerHTML = '<small class="text-danger">Too short</small>';
+        } else if (!isValid) {
+            strength.innerHTML = '<small class="text-warning">Special chars not allowed</small>';
+        } else {
+            strength.innerHTML = '<small class="text-success">✓ Strong password</small>';
+        }
+    });
+    
+    // Questions selection
+    questions.forEach((q, index) => {
+        q.addEventListener('change', updateQuestions);
+    });
+    
+    function updateQuestions() {
+        const selected = Array.from(questions).filter(q => q.checked);
+        questionsError.style.display = 'none';
+        
+        if (selected.length > 3) {
+            questionsError.textContent = 'Select maximum 3 questions';
+            questionsError.style.display = 'block';
+            answersSection.style.display = 'none';
+            return;
+        }
+        
+        if (selected.length === 3) {
+            answersSection.style.display = 'block';
+        } else {
+            answersSection.style.display = 'none';
+        }
+    }
+    
+    // Form submission
+    form.addEventListener('submit', function(e) {
+        const selectedQuestions = Array.from(questions).filter(q => q.checked);
+        const passwordValid = /^[a-zA-Z0-9]{8,}$/.test(password.value);
+        const emailValid = /\@gmail\.com$/.test(document.getElementById('email').value);
+        
+        if (selectedQuestions.length !== 3) {
+            e.preventDefault();
+            questionsError.textContent = 'Exactly 3 questions required';
+            questionsError.style.display = 'block';
+            return false;
+        }
+        
+        if (!passwordValid) {
+            e.preventDefault();
+            password.classList.add('is-invalid');
+            return false;
+        }
+        
+        if (!emailValid) {
+            e.preventDefault();
+            document.getElementById('email').classList.add('is-invalid');
+            return false;
+        }
+        
+        // Show loading
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.btn-text').textContent = 'Creating...';
+        submitBtn.querySelector('.spinner-border').classList.remove('d-none');
+    });
+});
+</script>
+
+<style>
+.glass-card {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+}
+
+.questions-grid {
+    max-height: 200px;
+    overflow-y: auto;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.question-check:checked + label {
+    color: var(--primary-yellow) !important;
+    font-weight: 600;
+}
+
+.skagen-input.is-invalid {
+    border-color: #dc3545;
+}
+
+.min-vh-100 {
+    min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 1rem;
+    }
+    
+    .questions-grid {
+        max-height: 150px;
+    }
+}
+</style>
+{% endblock %}

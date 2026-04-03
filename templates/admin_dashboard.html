@@ -1,0 +1,246 @@
+{% extends "base.html" %}{% block title %}Admin Dashboard – SKAGEN{% endblock %}
+{% block content %}
+<div class="dashboard-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-label">Admin Panel</div>
+    <a class="sidebar-link active" href="/admin"><i class="bi bi-speedometer2"></i>Dashboard</a>
+    <a class="sidebar-link" href="/admin/users"><i class="bi bi-people-fill"></i>User Management</a>
+    <a class="sidebar-link" href="/admin/reports"><i class="bi bi-bar-chart-line-fill"></i>Reports</a>
+    <div class="sidebar-label mt-2">Tools</div>
+    <a class="sidebar-link" href="#" data-bs-toggle="modal" data-bs-target="#assignModal"><i class="bi bi-person-plus"></i>Assign Task</a>
+    <a class="sidebar-link" href="#liveSection"><i class="bi bi-broadcast"></i>Live Monitor</a>
+    <hr style="border-color:rgba(255,255,255,.1);margin:.75rem .5rem">
+    <a class="sidebar-link" href="/logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+  </aside>
+
+  <div class="main-content">
+    <div class="page-header">
+      <div><h1 class="page-title">Admin <span>Dashboard</span></h1>
+        <p style="color:var(--muted);font-size:.82rem;margin:0"><span class="live-badge"><span class="live-dot"></span>Live</span> Real-time workforce overview</p></div>
+      <div class="d-flex gap-2">
+        <button class="btn-sk-primary" data-bs-toggle="modal" data-bs-target="#assignModal"><i class="bi bi-plus-circle"></i> Assign Task</button>
+        <a href="/admin/reports" class="btn-sk-blue"><i class="bi bi-download me-1"></i>Reports</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="0">
+        <div class="stat-card"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Total Employees</div><div class="stat-value">{{te}}</div></div>
+          <div class="stat-icon blue"><i class="bi bi-people-fill"></i></div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="80">
+        <div class="stat-card blue"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Tasks Today</div><div class="stat-value">{{tt}}</div></div>
+          <div class="stat-icon yellow"><i class="bi bi-clipboard-check"></i></div>
+        </div></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="160">
+        <div class="stat-card green"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Active Now</div><div class="stat-value" id="liveActive">{{ta}}</div></div>
+          <div class="stat-icon green"><i class="bi bi-record-circle-fill"></i></div>
+        </div><div class="live-badge mt-1"><span class="live-dot"></span>Live</div></div>
+      </div>
+      <div class="col-6 col-md-3" data-aos="fade-up" data-aos-delay="240">
+        <div class="stat-card"><div class="d-flex justify-content-between align-items-start">
+          <div><div class="stat-label">Completed</div><div class="stat-value">{{tc}}</div></div>
+          <div class="stat-icon green"><i class="bi bi-check2-all"></i></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Chart -->
+      <div class="col-lg-7" data-aos="fade-up">
+        <div class="skagen-card mb-3">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-bar-chart-line-fill"></i>Weekly Task Completion</span></div>
+          <div class="card-body-sk"><div class="chart-wrap"><canvas id="adminChart"></canvas></div></div>
+        </div>
+        <!-- Recent Tasks -->
+        <div class="skagen-card">
+          <div class="card-header-sk">
+            <span class="card-title-sk"><i class="bi bi-clock-history"></i>Recent Tasks</span>
+            <div class="search-wrap" style="width:200px"><i class="bi bi-search"></i><input type="text" class="form-control search-input" id="taskSearch" placeholder="Search..." oninput="filterTable('taskTable',this.value)"/></div>
+          </div>
+          <div class="card-body-sk p-0" style="overflow-x:auto;max-height:340px;overflow-y:auto">
+            <table class="sk-table" id="taskTable">
+              <thead><tr><th>Employee</th><th>Task</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+              <tbody>{% for t in recent %}
+                <tr>
+                  <td><div class="d-flex align-items-center gap-2"><div class="user-avatar" style="width:28px;height:28px;font-size:.75rem">{{t.username[0].upper()}}</div>{{t.username}}</div></td>
+                  <td>{{t.title[:30]}}</td>
+                  <td>{% if t.status=='active' %}<span class="badge-sk badge-active"><span class="live-dot me-1"></span>Active</span>
+                    {% elif t.status=='on_break' %}<span class="badge-sk badge-break">Break</span>
+                    {% elif t.status=='completed' %}<span class="badge-sk badge-completed">Done</span>
+                    {% else %}<span class="badge-sk badge-pending">Pending</span>{% endif %}</td>
+                  <td><small>{{t.created_at[:10] if t.created_at else ''}}</small></td>
+                  <td><button class="btn-sk-ghost" style="font-size:.72rem;padding:.25rem .6rem" onclick="editTask({{t.id}},'{{t.title|replace("'","\\'")}}','{{t.status}}')"><i class="bi bi-pencil"></i></button>
+                    <button class="btn-sk-danger" style="font-size:.72rem;padding:.25rem .6rem;margin-left:3px" onclick="delTask({{t.id}})"><i class="bi bi-trash"></i></button></td>
+                </tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right side -->
+      <div class="col-lg-5">
+        <!-- Live Monitor -->
+        <div class="skagen-card mb-3" id="liveSection" data-aos="fade-up">
+          <div class="card-header-sk">
+            <span class="card-title-sk"><i class="bi bi-broadcast-pin"></i>Live Monitor</span>
+            <span class="live-badge"><span class="live-dot"></span>Auto-refresh</span>
+          </div>
+          <div class="card-body-sk p-0" id="liveList" style="max-height:220px;overflow-y:auto">
+            {% if live %}{% for t in live %}
+            <div class="d-flex align-items-center gap-2 p-2 border-bottom">
+              <div class="user-avatar" style="width:32px;height:32px;font-size:.8rem">{{t.username[0].upper()}}</div>
+              <div class="flex-grow-1">
+                <div style="font-size:.82rem;font-weight:600">{{t.username}}</div>
+                <div style="font-size:.75rem;color:var(--muted)">{{t.title[:28]}}</div>
+              </div>
+              {% if t.status=='active' %}<span class="badge-sk badge-active"><span class="live-dot me-1"></span>Active</span>
+              {% else %}<span class="badge-sk badge-break">Break</span>{% endif %}
+            </div>{% endfor %}{% else %}
+            <div class="empty-state"><i class="bi bi-moon-stars"></i><p>No active workers right now</p></div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Top Performers -->
+        <div class="skagen-card mb-3" data-aos="fade-up">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-trophy-fill"></i>Top Performers</span></div>
+          <div class="card-body-sk p-0">
+            {% if top %}{% for p in top %}
+            <div class="d-flex align-items-center gap-3 p-2 {% if not loop.last %}border-bottom{% endif %}">
+              <div style="font-family:'Anton';font-size:1.1rem;color:{% if loop.index==1 %}#f59e0b{% elif loop.index==2 %}#9ca3af{% elif loop.index==3 %}#b45309{% else %}var(--muted){% endif %};width:20px;text-align:center">{{loop.index}}</div>
+              <div class="user-avatar" style="width:32px;height:32px;font-size:.8rem">{{p.username[0].upper()}}</div>
+              <div class="flex-grow-1"><div style="font-size:.83rem;font-weight:600">{{p.username}}</div><div class="sk-progress mt-1" style="width:100px"><div class="sk-progress-fill" style="width:{{[(p.cc or 0)/[p.tc,1]|max*100,100]|min}}%"></div></div></div>
+              <span class="badge-sk badge-completed">{{p.cc or 0}} done</span>
+            </div>{% endfor %}
+            {% else %}<div class="empty-state"><i class="bi bi-trophy"></i><p>No data yet</p></div>{% endif %}
+          </div>
+        </div>
+
+        <!-- Employees Table -->
+        <div class="skagen-card" data-aos="fade-up">
+          <div class="card-header-sk"><span class="card-title-sk"><i class="bi bi-people"></i>Team Overview</span></div>
+          <div class="card-body-sk p-0" style="max-height:260px;overflow-y:auto">
+            <table class="sk-table">
+              <thead><tr><th>Name</th><th>Today</th><th>Active</th><th>Done</th></tr></thead>
+              <tbody>{% for e in employees %}
+                <tr>
+                  <td><div class="d-flex align-items-center gap-2"><div class="user-avatar" style="width:26px;height:26px;font-size:.7rem">{{e.username[0].upper()}}</div><span style="font-size:.82rem">{{e.username}}</span></div></td>
+                  <td><span class="badge-sk badge-pending">{{e.tc}}</span></td>
+                  <td>{% if e.ac %}<span class="badge-sk badge-active"><span class="live-dot me-1"></span>{{e.ac}}</span>{% else %}<span style="color:var(--muted);font-size:.75rem">—</span>{% endif %}</td>
+                  <td><span class="badge-sk badge-completed">{{e.cc}}</span></td>
+                </tr>{% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Modal -->
+<div class="modal fade" id="assignModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-person-plus me-2" style="color:#fff32f"></i>Assign Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label fw-bold">Assign To</label>
+        <select id="assignTo" class="form-select">
+          <option value="">-- Select Employee --</option>
+          {% for e in all_emps %}<option value="{{e.id}}">{{e.username}} ({{e.email}})</option>{% endfor %}
+        </select></div>
+      <div class="mb-3"><label class="form-label fw-bold">Task Title</label><input type="text" id="assignTitle" class="form-control" placeholder="Task title"/></div>
+      <div class="mb-3"><label class="form-label fw-bold">Description</label><textarea id="assignDesc" class="form-control" rows="3" placeholder="Task details..."></textarea></div>
+      <div class="mb-3"><label class="form-label fw-bold">Deadline</label><input type="date" id="assignDeadline" class="form-control"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sk-ghost" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn-sk-primary" onclick="doAssign()"><i class="bi bi-send me-1"></i>Assign Task</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Edit Task Modal -->
+<div class="modal fade" id="editTaskModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil me-2" style="color:#fff32f"></i>Edit Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="editTaskId"/>
+      <div class="mb-3"><label class="form-label fw-bold">Title</label><input type="text" id="editTitle" class="form-control"/></div>
+      <div class="mb-3"><label class="form-label fw-bold">Status</label>
+        <select id="editStatus" class="form-select">
+          <option value="pending">Pending</option><option value="active">Active</option>
+          <option value="on_break">On Break</option><option value="completed">Completed</option>
+        </select></div>
+      <div class="mb-3"><label class="form-label fw-bold">Notes</label><textarea id="editNotes" class="form-control" rows="3"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sk-ghost" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn-sk-primary" onclick="saveEdit()"><i class="bi bi-save me-1"></i>Save</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+// Chart
+const wl={{wl|safe}}, wc={{wc|safe}};
+new Chart(document.getElementById('adminChart'),{
+  type:'bar',
+  data:{labels:wl,datasets:[{label:'Tasks Completed',data:wc,backgroundColor:'rgba(46,49,145,.75)',borderColor:'#2e3191',borderWidth:2,borderRadius:6,hoverBackgroundColor:'#fff32f',hoverBorderColor:'#000'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(r=>r.json());}
+
+function doAssign(){
+  const to=document.getElementById('assignTo').value;
+  const title=document.getElementById('assignTitle').value.trim();
+  if(!to||!title){alert('Please fill required fields.');return;}
+  post('/admin/assign',{to:to,title:title,desc:document.getElementById('assignDesc').value,deadline:document.getElementById('assignDeadline').value})
+    .then(r=>{if(r.success){bootstrap.Modal.getInstance(document.getElementById('assignModal')).hide();location.reload();}});
+}
+
+function editTask(id,title,status){
+  document.getElementById('editTaskId').value=id;
+  document.getElementById('editTitle').value=title;
+  document.getElementById('editStatus').value=status;
+  document.getElementById('editNotes').value='';
+  new bootstrap.Modal(document.getElementById('editTaskModal')).show();
+}
+function saveEdit(){
+  post('/admin/task/edit',{id:document.getElementById('editTaskId').value,title:document.getElementById('editTitle').value,status:document.getElementById('editStatus').value,notes:document.getElementById('editNotes').value})
+    .then(r=>{if(r.success){bootstrap.Modal.getInstance(document.getElementById('editTaskModal')).hide();location.reload();}});
+}
+function delTask(id){
+  if(!confirm('Delete this task?'))return;
+  post('/admin/task/delete',{id:id}).then(r=>{if(r.success)location.reload();});
+}
+
+function filterTable(tableId,val){
+  const rows=document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(val.toLowerCase())?'':'none';});
+}
+
+// Live refresh every 15s
+setInterval(()=>{
+  fetch('/api/live').then(r=>r.json()).then(d=>{
+    document.getElementById('liveActive').textContent=d.active;
+    const list=document.getElementById('liveList');
+    if(!d.tasks.length){list.innerHTML='<div class="empty-state"><i class="bi bi-moon-stars"></i><p>No active workers</p></div>';return;}
+    list.innerHTML=d.tasks.map(t=>`<div class="d-flex align-items-center gap-2 p-2 border-bottom">
+      <div class="user-avatar" style="width:32px;height:32px;font-size:.8rem">${t.username[0].toUpperCase()}</div>
+      <div class="flex-grow-1"><div style="font-size:.82rem;font-weight:600">${t.username}</div><div style="font-size:.75rem;color:var(--muted)">${t.title.substring(0,28)}</div></div>
+      <span class="badge-sk ${t.status==='active'?'badge-active':'badge-break'}">${t.status==='active'?'<span class="live-dot me-1"></span>Active':'Break'}</span>
+    </div>`).join('');
+  });
+},15000);
+</script>
+{% endblock %}

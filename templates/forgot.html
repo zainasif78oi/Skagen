@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% block title %}Forgot Password – SKAGEN{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-bg-stars" id="starsContainer"></div>
+  <div class="auth-card animate__animated animate__fadeInUp" style="max-width:460px">
+    <div class="auth-logo">
+      <div class="logo-icon"><i class="bi bi-key-fill" style="font-size:1.8rem;color:#000"></i></div>
+      <div class="auth-title">RESET PASSWORD</div>
+      <div class="auth-subtitle">Secure Account Recovery</div>
+    </div>
+    <!-- Step indicator -->
+    <div class="d-flex justify-content-center gap-2 mb-4">
+      {% for n in [1,2,3] %}
+      <div class="d-flex align-items-center gap-1">
+        <div style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;
+          background:{% if step|int>=n %}#fff32f{% else %}rgba(255,255,255,.1){% endif %};
+          color:{% if step|int>=n %}#000{% else %}rgba(255,255,255,.5){% endif %}">{{n}}</div>
+        {% if n<3 %}<div style="width:30px;height:2px;background:{% if step|int>n %}#fff32f{% else %}rgba(255,255,255,.2){% endif %}"></div>{% endif %}
+      </div>{% endfor %}
+    </div>
+
+    {% if step=='1' %}
+    <form method="POST" action="/forgot">
+      <input type="hidden" name="step" value="1"/>
+      <div class="mb-4">
+        <label class="form-label"><i class="bi bi-envelope me-1"></i>Registered Email</label>
+        <input type="email" name="email" class="form-control" placeholder="your@email.com" required autofocus/>
+      </div>
+      <button type="submit" class="btn-yellow w-100 py-3 rounded-3">
+        <i class="bi bi-search me-2"></i>Find Account
+      </button>
+    </form>
+
+    {% elif step=='2' %}
+    <form method="POST" action="/forgot">
+      <input type="hidden" name="step" value="2"/>
+      <p style="color:rgba(255,255,255,.6);font-size:.82rem;margin-bottom:1rem"><i class="bi bi-shield-check me-1" style="color:#fff32f"></i>Answer your security questions:</p>
+      {% for i,q in enumerate(questions) if i<3 %}
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.78rem">{{q.question}}</label>
+        <input type="text" name="a{{loop.index0}}" class="form-control" placeholder="Your answer" required/>
+      </div>{% endfor %}
+      <button type="submit" class="btn-yellow w-100 py-3 rounded-3">
+        <i class="bi bi-arrow-right me-2"></i>Verify Answers
+      </button>
+    </form>
+
+    {% elif step=='3' %}
+    <form method="POST" action="/forgot">
+      <input type="hidden" name="step" value="3"/>
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-lock me-1"></i>New Password</label>
+        <input type="password" name="new_password" class="form-control" placeholder="Min 8 characters" required/>
+      </div>
+      <div class="mb-4">
+        <label class="form-label"><i class="bi bi-lock-fill me-1"></i>Confirm Password</label>
+        <input type="password" name="confirm_password" class="form-control" placeholder="Repeat password" required/>
+      </div>
+      <button type="submit" class="btn-yellow w-100 py-3 rounded-3">
+        <i class="bi bi-check2-circle me-2"></i>Reset Password
+      </button>
+    </form>
+    {% endif %}
+
+    <p class="text-center mt-3" style="font-size:.82rem;color:rgba(255,255,255,.5)">
+      <a href="/login" class="auth-link"><i class="bi bi-arrow-left me-1"></i>Back to Login</a>
+    </p>
+  </div>
+</div>
+<script>
+const sc=document.getElementById('starsContainer');
+for(let i=0;i<50;i++){const s=document.createElement('span');const sz=Math.random()*3+2;s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*2}s`;sc.appendChild(s);}
+</script>
+{% endblock %}
